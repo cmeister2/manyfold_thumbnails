@@ -34,7 +34,7 @@ jobs:
         run: docker pull "$MANYFOLD_IMAGE"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '26'
+          node-version: '^26.13.0'
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run test:release
@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '26'
+          node-version: '^26.13.0'
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Preview release

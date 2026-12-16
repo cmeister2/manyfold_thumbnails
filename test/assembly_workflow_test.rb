@@ -2,7 +2,7 @@
 
 require "rbconfig"
 require "json"
-require "zip"
+require "ffi-libarchive"
 
 # These exercise Manyfold's actual automatic Shrine download and storage APIs.
 # Native qualification uses the pinned Catwalk release and original licensed
@@ -53,29 +53,31 @@ class ThumbnailsPluginTest
       path = File.join(@directory, "fusion-no-images.f3d")
       retained = {}
       removed_images = []
-      Zip::File.open(original) do |archive|
-        Zip::OutputStream.open(path) do |output|
-          archive.each do |entry|
-            if entry.name.downcase.end_with?(".png")
-              removed_images << entry.name
+      Archive::Reader.open_filename(original) do |archive|
+        Archive::Writer.open_filename(path, :none, :zip) do |output|
+          archive.each_entry do |entry|
+            if entry.pathname.downcase.end_with?(".png")
+              removed_images << entry.pathname
               next
             end
 
-            bytes = entry.directory? ? "".b : entry.get_input_stream.read
-            retained[entry.name] = Digest::SHA256.hexdigest(bytes)
-            output.put_next_entry(entry.name)
-            output.write(bytes) unless entry.directory?
+            bytes = entry.size.zero? ? "".b : archive.read_data
+            retained[entry.pathname] = Digest::SHA256.hexdigest(bytes)
+            output.write_header(entry)
+            output.write_data(bytes) unless bytes.empty?
           end
         end
       end
       refute_empty removed_images, "The original Fusion document must contain a saved image."
-      Zip::File.open(path) do |archive|
-        assert_equal retained.keys.sort, archive.entries.map(&:name).sort
-        archive.each do |entry|
-          bytes = entry.directory? ? "".b : entry.get_input_stream.read
-          assert_equal retained.fetch(entry.name), Digest::SHA256.hexdigest(bytes),
+      Archive::Reader.open_filename(path) do |archive|
+        names = []
+        archive.each_entry do |entry|
+          names << entry.pathname
+          bytes = entry.size.zero? ? "".b : archive.read_data
+          assert_equal retained.fetch(entry.pathname), Digest::SHA256.hexdigest(bytes),
             "Removing previews must preserve all native document members."
         end
+        assert_equal retained.keys.sort, names.sort
       end
       expected_render = forced_native_render(path)
       source = File.binread(path)

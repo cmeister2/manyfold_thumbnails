@@ -17,7 +17,7 @@
     "test:release": "node --test test/release*_test.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@semantic-release/commit-analyzer": "14.0.0",
     "@semantic-release/exec": "8.0.0",
     "@semantic-release/github": "13.0.0",
